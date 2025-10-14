@@ -1,27 +1,45 @@
 <?php
-$host = '127.0.0.1';     // 避免 localhost / IPv6 問題
-$user = 'root';          // 預設帳號
-$pass = '';              // XAMPP 預設密碼為空
-$db   = 'practice';      // 你的資料庫名稱
+session_start();
 
-$mysqli = mysqli_init();
-
-// 先設定連線選項，指定 utf8mb4 編碼（避免 charset(255)）
-mysqli_options($mysqli, MYSQLI_SET_CHARSET_NAME, "utf8mb4");
-mysqli_options($mysqli, MYSQLI_INIT_COMMAND, "SET NAMES utf8mb4");
-
-// 建立連線
-if (!mysqli_real_connect($mysqli, $host, $user, $pass, $db)) {
-    die("❌ 連線失敗：" . mysqli_connect_error());
+if (!isset($_SESSION['account'])) {
+    $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'];
+    header("Location: login.php");
+    exit;
 }
 
-// 再保險一次設定編碼
-mysqli_set_charset($mysqli, "utf8mb4");
+$title = "首頁";
+include "header.php";
+include "db.php"; // 🔹 記得連線資料庫
+?>
 
-// 把 $mysqli 指給 $conn，方便其他程式引用
-$conn = $mysqli;
-?>
-<?php
-require_once 'db.php';
-echo "✅ 連線成功：" . mysqli_get_host_info($conn);
-?>
+<div class="container my-5">
+  <div class="row mb-4">
+    <?php
+    // 從資料庫讀取 events 資料
+    $sql = "SELECT * FROM events WHERE is_active = 1 ORDER BY sort ASC";
+    $result = mysqli_query($conn, $sql);
+
+    if (mysqli_num_rows($result) > 0) {
+        while ($row = mysqli_fetch_assoc($result)) {
+            echo '<div class="col-md-6 mb-4">';
+            echo '  <div class="card h-100 bg-white text-dark">';
+            echo '    <div class="card-body d-flex flex-column">';
+            echo '      <h3 class="card-title">' . htmlspecialchars($row["title"]) . '</h3>';
+            echo '      <p class="card-text">' . nl2br(htmlspecialchars($row["summary"])) . '</p>';
+            echo '      <div class="mt-auto text-end">';
+            echo '        <a href="' . htmlspecialchars($row["link"]) . '" class="btn btn-primary">報名去</a>';
+            echo '      </div>';
+            echo '    </div>';
+            echo '  </div>';
+            echo '</div>';
+        }
+    } else {
+        echo "<p class='text-center'>目前沒有可報名的活動。</p>";
+    }
+
+    mysqli_close($conn);
+    ?>
+  </div>
+</div>
+
+<?php include "footer.php"; ?>
